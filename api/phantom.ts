@@ -1,6 +1,7 @@
 import { neon } from "@neondatabase/serverless";
 import { createRemoteJWKSet, jwtVerify } from "jose";
 
+declare const process: { env: Record<string, string | undefined> };
 const DATABASE_URL = process.env.DATABASE_URL ?? "";
 const NEON_AUTH_JWKS_URL = process.env.NEON_AUTH_JWKS_URL ?? "https://ep-winter-moon-bidwyuwl.neonauth.c-5.ap-southeast-1.aws.neon.tech/neondb/auth/.well-known/jwks.json";
 const DASHBOARD_ORIGIN = process.env.DASHBOARD_ORIGIN ?? "https://mayuu-p.github.io";
@@ -99,7 +100,7 @@ function buildWhere(params, values) {
   }
   return parts.length ? " WHERE " + parts.join(" AND ") : "";
 }
-async function rest(table, query = "", init = {}) {
+async function rest(table, query = "", init: any = {}) {
   assertConfigured();
   if (!TABLES.has(table)) throw new ApiError(400,"table_not_allowed","This table is not exposed by the PHANTOM API.");
   const method = String(init.method || "GET").toUpperCase();
