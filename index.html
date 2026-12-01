@@ -50,6 +50,7 @@ footer{padding:18px 30px;color:#53657c;font-size:10px;border-top:1px solid var(-
    <div class="field"><label for="password">PASSWORD</label><input id="password" type="password" autocomplete="current-password" required></div>
    <button class="btn primary block" id="loginBtn" type="submit">Sign in securely</button>
   </form>
+  <button class="btn block" id="forgotPasswordBtn" type="button" style="margin-top:10px">Forgot password?</button>
   <div id="loginMsg" aria-live="polite"></div>
   <p style="font-size:11px;margin:20px 0 0">Access is restricted to the configured owner account. Your password is never stored by this page.</p>
  </div>
@@ -259,6 +260,7 @@ import { createAuthClient, NeonAuthAdapter } from "https://esm.sh/@neon/auth";
    $("apiStatus").textContent="Ready · API "+data.api_version+" · server configuration present";
   }catch(e){$("apiStatus").textContent="Unavailable · "+e.message;}
  }
+ $("forgotPasswordBtn").addEventListener("click",async()=>{const email=$("email").value.trim().toLowerCase();if(email!==OWNER_EMAIL){message("loginMsg","Enter the configured owner email first.","error");return;}const {error}=await sb.auth.resetPasswordForEmail(email,{redirectTo:location.href});message("loginMsg",error?"Password reset failed: "+error.message:"Password reset instructions sent to the owner email.",error?"error":"success");});
  $("loginForm").addEventListener("submit",async e=>{
   e.preventDefault();const btn=$("loginBtn");btn.disabled=true;btn.textContent="Authenticating…";message("loginMsg","");
   try{
