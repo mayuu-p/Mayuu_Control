@@ -5,7 +5,7 @@
 <meta name="theme-color" content="#080d18"><meta name="description" content="PHANTOM RECOVER — consent-based personal device recovery and security command centre.">
 <title>PHANTOM RECOVER · Mayuu Control</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cpath fill='%230b1930' stroke='%2300d9ff' stroke-width='3' d='M32 4 56 15v18c0 14-10 22-24 27C18 55 8 47 8 33V15z'/%3E%3Cpath fill='none' stroke='%2300d9ff' stroke-width='4' d='m32 16 12 16-12 16-12-16z'/%3E%3C/svg%3E">
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
 <style>
 :root{color-scheme:dark;--bg:#070b13;--panel:#0d1524;--panel2:#111d30;--line:#1d2b40;--text:#eaf2ff;--muted:#8292a9;--cyan:#19d9f5;--blue:#428cff;--green:#36d69a;--amber:#f5b84c;--red:#ff687c;--shadow:0 18px 60px #0007}
 *{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 70% -20%,#0b2a43 0,transparent 38%),var(--bg);color:var(--text);font:14px/1.5 Inter,ui-sans-serif,system-ui,-apple-system,Segoe UI,sans-serif;min-height:100vh}button,input{font:inherit}button{cursor:pointer}button:disabled{cursor:not-allowed;opacity:.48}
@@ -65,7 +65,7 @@ footer{padding:18px 30px;color:#53657c;font-size:10px;border-top:1px solid var(-
   </nav><div class="side-foot">PHANTOM RECOVER · Android 0.3.0 baseline<br>Consent first. Control always.</div></aside>
   <main>
    <section id="overview" class="section active">
-    <div class="page-head"><div><div class="eyebrow">System overview</div><h1>Command overview</h1><p>Live values from your secured Supabase records.</p></div><span class="pill" id="syncState"><i class="dot"></i> Awaiting sync</span></div>
+    <div class="page-head"><div><div class="eyebrow">System overview</div><h1>Command overview</h1><p>Live values from your secured Neon records.</p></div><span class="pill" id="syncState"><i class="dot"></i> Awaiting sync</span></div>
     <div class="cards">
      <div class="card stat"><div class="label">TOTAL DEVICES</div><div class="num" id="totalDevices">—</div><div class="hint">Android + browser enrollments</div></div>
      <div class="card stat"><div class="label">ONLINE</div><div class="num" id="onlineDevices">—</div><div class="hint">Heartbeat within 90 seconds</div></div>
@@ -92,15 +92,15 @@ footer{padding:18px 30px;color:#53657c;font-size:10px;border-top:1px solid var(-
  </div>
  <footer>PHANTOM RECOVER · Your Device. Your Consent. Your Control. · Mayuu Control</footer>
 </section>
-<script>
+<script type="module">
+import { createAuthClient, NeonAuthAdapter } from "https://esm.sh/@neon/auth";
 (() => {
- const SUPABASE_URL = "https://ewvirpfovwruxshzzlaa.supabase.co";
- const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_Uc0KqgR1D4orcedVlswdRw_HYq1IZJk";
+ const NEON_AUTH_URL = "https://ep-winter-moon-bidwyuwl.neonauth.c-5.ap-southeast-1.aws.neon.tech/neondb/auth";
  const OWNER_EMAIL = "mayur99@gmail.com";
- const API_URL = SUPABASE_URL + "/functions/v1/phantom-web";
+ const API_URL = "https://mayuu-control-neon-api-git-main-mayurpisal627-devs-projects.vercel.app/api/phantom";
  const ONLINE_WINDOW_MS = 90_000;
  const $ = id => document.getElementById(id);
- const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
+ const sb = { auth: createAuthClient(NEON_AUTH_URL, { adapter: SupabaseAuthAdapter() }) };
  let state = {devices:[],web:[],telemetry:[],locations:[],webLocations:[],audit:[],commands:[],webCommands:[],invites:[],tokens:[],redirectLinks:[],redirects:[],redirectTelemetry:[]};
  const esc = v => String(v ?? "—").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
  const setHTML = (id, html) => { const el=$(id); if(el && el.innerHTML!==html) el.innerHTML=html; };
@@ -125,7 +125,7 @@ footer{padding:18px 30px;color:#53657c;font-size:10px;border-top:1px solid var(-
  async function ownerApi(action,payload={}){
    const {data,error}=await sb.auth.getSession();if(error)throw error;
    const token=data.session?.access_token;if(!token)throw new Error("Owner session expired. Sign in again.");
-   const response=await fetch(API_URL,{method:"POST",headers:{"Content-Type":"application/json","apikey":SUPABASE_PUBLISHABLE_KEY,"Authorization":"Bearer "+token},body:JSON.stringify({action,...payload}),cache:"no-store"});
+   const response=await fetch(API_URL,{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+token},body:JSON.stringify({action,...payload}),cache:"no-store"});
    let result={};try{result=await response.json()}catch{}
    if(!response.ok||result.ok===false)throw new Error(result.message||"Server request failed (HTTP "+response.status+").");
    return result;
@@ -168,34 +168,15 @@ footer{padding:18px 30px;color:#53657c;font-size:10px;border-top:1px solid var(-
    try{return await dashboardLoadPromise;}finally{dashboardLoadPromise=null;}
  }
  function stopRealtime(){
-   if(realtimeRefreshTimer){clearTimeout(realtimeRefreshTimer);realtimeRefreshTimer=null;}
-   if(realtimeChannel){sb.removeChannel(realtimeChannel);realtimeChannel=null;}
+   if(realtimeRefreshTimer){clearInterval(realtimeRefreshTimer);realtimeRefreshTimer=null;}
  }
  function startRealtime(user){
    stopRealtime();
    if(!user?.id)return;
-   const refresh=()=>{if(realtimeRefreshTimer)clearTimeout(realtimeRefreshTimer);realtimeRefreshTimer=setTimeout(()=>{realtimeRefreshTimer=null;if(!document.hidden&&!$("appView").classList.contains("hidden"))loadAll();},300);};
-   const ownerTables=[
-     ["phantom_devices","owner_user_id"],
-     ["phantom_web_enrollments","owner_user_id"],
-     ["phantom_web_invites","owner_user_id"],
-     ["phantom_enrollment_tokens","owner_user_id"],
-     ["phantom_web_commands","owner_user_id"],
-     ["phantom_redirect_clicks","owner_user_id"],
-     ["phantom_audit_logs","actor_user_id"]
-   ];
-   let channel=sb.channel("phantom-owner-dashboard-"+user.id);
-   for(const [table,column] of ownerTables){
-     channel=channel.on("postgres_changes",{event:"*",schema:"public",table,filter:column+"=eq."+user.id},refresh);
-   }
-   // These child tables have owner-scoped SELECT RLS through their parent device/enrollment.
-   for(const table of ["phantom_device_locations","phantom_device_telemetry","phantom_device_commands","phantom_web_locations"]){
-     channel=channel.on("postgres_changes",{event:"*",schema:"public",table},refresh);
-   }
-   realtimeChannel=channel.subscribe((status)=>{
-     if(status==="SUBSCRIBED")$("syncState").innerHTML='<i class="dot"></i> Realtime · fallback active';
-     else if(status==="CHANNEL_ERROR"||status==="TIMED_OUT"||status==="CLOSED")$("syncState").innerHTML='<i class="dot"></i> Realtime unavailable · fallback active';
-   });
+   $("syncState").innerHTML='<i class="dot"></i> Neon live sync · polling';
+   realtimeRefreshTimer=setInterval(()=>{
+     if(!document.hidden&&!$("appView").classList.contains("hidden"))loadAll();
+   },8000);
  }
  function combined(){
    return [
@@ -250,7 +231,7 @@ footer{padding:18px 30px;color:#53657c;font-size:10px;border-top:1px solid var(-
 
  }
  const capabilities=[
-  ["Owner authentication","In Progress","Supabase Auth + allowlist coded; live sign-in test pending"],
+  ["Owner authentication","In Progress","Neon Auth + allowlist coded; live sign-in test pending"],
   ["Owner-scoped device reads","Implemented","RLS policies and server-mediated writes verified in schema"],
   ["Browser enrollment API","In Progress","Deployed; live redemption test pending"],
   ["Android one-time enrollment","In Progress","Deployed; physical-device redemption test pending"],
@@ -272,7 +253,7 @@ footer{padding:18px 30px;color:#53657c;font-size:10px;border-top:1px solid var(-
  setHTML("capGrid",capabilities.map(([name,statusText,detail])=>'<div class="cap"><strong>'+esc(name)+' <span style="float:right;color:'+(statusText==="Implemented"?"#36d69a":statusText==="In progress"?"#f5b84c":"#91a2b8")+'">'+esc(statusText)+'</span></strong><span>'+esc(detail)+'</span></div>').join("");
  async function checkApi(){
   try{
-   const r=await fetch(API_URL,{method:"POST",headers:{"Content-Type":"application/json","apikey":SUPABASE_PUBLISHABLE_KEY},body:JSON.stringify({action:"health"}),cache:"no-store"});
+   const r=await fetch(API_URL,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"health"}),cache:"no-store"});
    const data=await r.json();
    if(!r.ok||data.ok===false||data.configured!==true)throw new Error(data.message||"Server configuration is incomplete (HTTP "+r.status+").");
    $("apiStatus").textContent="Ready · API "+data.api_version+" · server configuration present";
@@ -335,7 +316,7 @@ footer{padding:18px 30px;color:#53657c;font-size:10px;border-top:1px solid var(-
  });
  $("refreshBtn").addEventListener("click",async()=>{try{await ownerSession();await loadAll();}catch(e){message("globalMsg",e.message,"error");showLogin();}});
  $("nav").addEventListener("click",e=>{const b=e.target.closest("button[data-section]");if(!b)return;document.querySelectorAll(".nav button").forEach(x=>x.classList.toggle("active",x===b));document.querySelectorAll(".section").forEach(x=>x.classList.toggle("active",x.id===b.dataset.section));});
- window.setInterval(()=>{if(!document.hidden&&!$("appView").classList.contains("hidden"))loadAll();},15000);
+
  document.addEventListener("visibilitychange",()=>{if(!document.hidden&&!$("appView").classList.contains("hidden"))loadAll();});
  sb.auth.onAuthStateChange(async(_event,session)=>{if(!session){showLogin();return;}if(session.user?.email?.toLowerCase()!==OWNER_EMAIL){await sb.auth.signOut();showLogin();return;}showApp(session.user);startRealtime(session.user);});
  (async()=>{try{const user=await ownerSession();if(user){showApp(user);await loadAll();startRealtime(user);await checkApi();}}catch(e){message("loginMsg",e.message,"error");showLogin();}})();
